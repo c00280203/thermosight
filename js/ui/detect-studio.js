@@ -6,9 +6,11 @@
 import { labelOf } from '../core/cold-region-detector.js';
 import { readExif } from '../core/exif.js';
 import { mapLinks } from '../core/geo.js';
+import { isHeic, decodeHeic } from '../core/heic.js';
 
 const ONE_DECIMAL = (n) => n.toFixed(1);
 const PERCENT = (n) => `${(n * 100).toFixed(1)}%`;
+const DEFAULT_DELTA = 0.9;
 
 export function createDetectStudio({ root, detector, sound }) {
   const fileInput = root.querySelector('#detectFile');
@@ -19,11 +21,6 @@ export function createDetectStudio({ root, detector, sound }) {
   const empty = root.querySelector('#detectEmpty');
   const results = root.querySelector('#detectResults');
   const countEl = root.querySelector('#detectCount');
-  const baselineEl = root.querySelector('#detectBaseline');
-  const deltaInput = root.querySelector('#detectDelta');
-  const deltaValue = root.querySelector('#detectDeltaValue');
-  const rerunBtn = root.querySelector('#detectRerun');
-  const exportBtn = root.querySelector('#detectExport');
   const statusEl = root.querySelector('#detectStatus');
   const metaPanel = root.querySelector('#detectMeta');
   const metaSource = root.querySelector('#detectMetaSource');
@@ -57,15 +54,9 @@ export function createDetectStudio({ root, detector, sound }) {
   });
   dropzone.addEventListener('click', () => fileInput.click());
 
-  deltaInput.addEventListener('input', () => {
-    deltaValue.textContent = `${Number(deltaInput.value).toFixed(1)} °C`;
-  });
-  deltaInput.addEventListener('change', () => runAnalysis());
-  rerunBtn.addEventListener('click', () => runAnalysis());
-  exportBtn.addEventListener('click', exportFindings);
-
-  function loadFile(file) {
-    if (!file.type.startsWith('image/')) {
+  async function loadFile(file) {
+    const heic = isHeic(file);
+    if (!heic && !file.type.startsWith('image/')) {
       setStatus('Please choose an image file.', true);
       return;
     }
@@ -73,8 +64,26 @@ export function createDetectStudio({ root, detector, sound }) {
       setStatus('Image too large — keep it under 20 MB.', true);
       return;
     }
-    setStatus('Reading frame…');
-    const url = URL.createObjectURL(file);
+
+    // HEIC needs a client-side decode before <img> can display it.
+    // GPS is read from the original file because conversion strips EXIF.
+    let source = file;
+    let heicGps = null;
+    if (heic) {
+      setStatus('Decoding HEIC frame…');
+      try {
+        const decoded = await decodeHeic(file);
+        source = decoded.blob;
+        heicGps = decoded.gps;
+      } catch (err) {
+        setStatus(`Could not decode HEIC: ${err.message || 'unsupported file'}`, true);
+        return;
+      }
+    } else {
+      setStatus('Reading frame…');
+    }
+
+    const url = URL.createObjectURL(source);
     image.onload = () => {
       stage.classList.add('has-image');
       empty.hidden = true;
@@ -90,12 +99,13 @@ export function createDetectStudio({ root, detector, sound }) {
       lastRgba = ctx.getImageData(0, 0, lastW, lastH).data;
       URL.revokeObjectURL(url);
 
-      // Parse embedded EXIF (camera settings + GPS) without uploading the file.
-      if (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)) {
-        file.arrayBuffer().then((buf) => renderMeta(readExif(buf), file))
-          .catch(() => renderMeta(null, file));
+      if (heic) {
+        renderGeo(heicGps);
+      } else if (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)) {
+        file.arrayBuffer().then((buf) => renderGeo(readExif(buf)?.gps || null))
+          .catch(() => renderGeo(null));
       } else {
-        renderMeta(null, file);
+        renderGeo(null);
       }
 
       runAnalysis();
@@ -107,18 +117,16 @@ export function createDetectStudio({ root, detector, sound }) {
   function runAnalysis() {
     if (!lastRgba) return;
     setStatus('Detecting cold zones…');
-    const delta = Number(deltaInput.value) || 0.9;
     // yield a frame so the status paints before the CPU-bound scan
     requestAnimationFrame(() => {
-      regions = detector(lastRgba, lastW, lastH, { delta });
+      regions = detector(lastRgba, lastW, lastH, { delta: DEFAULT_DELTA });
       activeId = null;
       renderBoxes();
       renderResults();
       countEl.textContent = String(regions.length);
-      baselineEl.textContent = regions.length ? `${regions[0].baseline.toFixed(1)} °C` : '—';
       setStatus(regions.length
-        ? `${regions.length} region${regions.length > 1 ? 's' : ''} detected from uploaded pixels.`
-        : 'No cold region above this threshold — lower the sensitivity.');
+        ? `${regions.length} region${regions.length > 1 ? 's' : ''} detected.`
+        : 'No cold region found — try another frame.');
       if (sound) sound.play(720);
     });
   }
@@ -186,13 +194,12 @@ export function createDetectStudio({ root, detector, sound }) {
     });
   }
 
-  function renderMeta(exif, file) {
+  function renderGeo(gps) {
     if (!metaPanel) return;
     metaPanel.hidden = false;
     geoLinks.replaceChildren();
 
-    const gps = exif && exif.gps;
-    if (gps) {
+    if (gps && typeof gps.lat === 'number' && typeof gps.lng === 'number') {
       metaSource.textContent = 'GPS DECODED';
       geoBox.hidden = false;
       metaEmpty.hidden = true;
@@ -229,33 +236,6 @@ export function createDetectStudio({ root, detector, sound }) {
       return `${r.id} ${label.label}: mean ${ONE_DECIMAL(r.meanTemp)}°C, ${ONE_DECIMAL(r.deltaTemp)}°C below baseline (${ONE_DECIMAL(r.baseline)}°C), area ${PERCENT(r.areaShare)}, confidence ${r.confidence}%.`;
     });
     return `Uploaded-frame detection (${regions.length} regions, palette-derived):\n` + lines.join('\n');
-  }
-
-  function exportFindings() {
-    if (!regions.length) { setStatus('Nothing to export yet.', true); return; }
-    const payload = {
-      source: 'uploaded image · palette-derived estimate',
-      baseline: regions[0].baseline.toFixed(2),
-      deltaThreshold: Number(deltaInput.value),
-      disclaimer: 'Heuristic detection on rendered thermal colours. Not radiometric data; engineer verification required.',
-      regions: regions.map((r) => ({
-        id: r.id,
-        label: labelOf(r).label,
-        meanTemp: +r.meanTemp.toFixed(2),
-        deltaTemp: +r.deltaTemp.toFixed(2),
-        areaShare: +r.areaShare.toFixed(4),
-        confidence: r.confidence,
-        box: { x: +(r.x / lastW).toFixed(4), y: +(r.y / lastH).toFixed(4), w: +(r.w / lastW).toFixed(4), h: +(r.h / lastH).toFixed(4) }
-      }))
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'thermosight-detections.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setStatus('Findings exported as JSON.');
   }
 
   return Object.freeze({
