@@ -145,67 +145,39 @@
     <div class="section-head reveal">
       <span class="num">04 <span>/</span> THE DETECT</span>
       <h2>Upload a frame.<br><em>We box the leaks.</em></h2>
-      <p>Drop in your own thermal image. The browser scans every pixel, finds zones colder than the frame baseline, and boxes each one with a defect label — seepage, crack/piping, or noise.</p>
+      <p>Drop in a thermal image. The browser scans every pixel, boxes the cold zones, and reads its GPS — nothing is uploaded.</p>
     </div>
     <div class="detect-card reveal" id="detectStudio">
       <div class="detect-workbench">
-        <!-- left rail: controls + findings -->
+        <!-- left: upload + findings -->
         <aside class="detect-rail">
           <label class="detect-upload" id="detectDropzone">
-            <input type="file" id="detectFile" accept="image/*" hidden>
+            <input type="file" id="detectFile" accept="image/*,.heic,.heif" hidden>
             <span class="detect-upload-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
             </span>
-            <span class="detect-upload-copy"><b>Drop a thermal frame</b><small>or click to browse · JPG / PNG / WebP · ≤ 20 MB</small></span>
+            <span class="detect-upload-copy"><b>Drop a thermal frame</b><small>JPG · PNG · WebP · HEIC · ≤ 20 MB</small></span>
           </label>
-
-          <div class="detect-controls">
-            <label class="detect-sens">
-              <span class="sens-label">COLD THRESHOLD <b id="detectDeltaValue">0.9 °C</b></span>
-              <input type="range" id="detectDelta" min="0.3" max="3" step="0.1" value="0.9">
-              <span class="sens-scale"><i>more sensitive</i><i>stricter</i></span>
-            </label>
-            <div class="detect-actions">
-              <button class="detect-btn" id="detectRerun" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-                Re-scan
-              </button>
-              <button class="detect-btn detect-btn-quiet" id="detectExport" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-                Export
-              </button>
-            </div>
-          </div>
-
           <div class="rail-section-title">
-            <span>FINDINGS <b id="detectCount">0</b> · <b id="detectBaseline">—</b></span>
+            <span>FINDINGS <b id="detectCount">0</b></span>
             <span id="detectStatus">Awaiting frame</span>
           </div>
           <div class="detect-results" id="detectResults"></div>
         </aside>
 
-        <!-- right: canvas -->
+        <!-- right: canvas + GPS -->
         <div class="detect-main">
           <div class="detect-stage" id="detectStage">
             <img id="detectImage" alt="Uploaded thermal frame with detected cold regions">
             <div class="detect-overlay" id="detectOverlay"></div>
             <div class="detect-empty" id="detectEmpty">
-              <div class="viewfinder" aria-hidden="true">
-                <span class="vf-corner vf-tl"></span><span class="vf-corner vf-tr"></span>
-                <span class="vf-corner vf-bl"></span><span class="vf-corner vf-br"></span>
-                <span class="vf-grid"></span>
-                <span class="vf-core">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 5v2m0 10v2M3 12h2m14 0h2"/></svg>
-                </span>
-              </div>
-              <b class="detect-empty-title">Awaiting thermal frame</b>
-              <p>Drop an image on the left. Analysis runs locally in your browser.</p>
-              <span class="detect-empty-badge">PRIVATE BY DESIGN · NOTHING UPLOADED</span>
+              <b class="detect-empty-title">Drop an image to scan</b>
+              <p>Cold zones are boxed here. GPS is read locally in your browser.</p>
             </div>
           </div>
           <div class="detect-meta" id="detectMeta" hidden>
             <div class="detect-meta-head">
-              <span class="detect-meta-title">FRAME LOCATION</span>
+              <span class="detect-meta-title">LOCATION</span>
               <span class="detect-meta-source" id="detectMetaSource">EXIF</span>
             </div>
             <div class="detect-geo" id="detectGeo" hidden>
@@ -214,18 +186,8 @@
             </div>
             <div class="detect-meta-empty" id="detectMetaEmpty">No GPS data in this image.</div>
           </div>
-          <div class="detect-foot">
-            <div class="detect-legend">
-              <span><i style="--dot:#ff6a4d"></i>Seepage</span>
-              <span><i style="--dot:#ff3b30"></i>Crack / piping</span>
-              <span><i style="--dot:#ffb020"></i>Moisture</span>
-              <span><i style="--dot:#8c8794"></i>Environmental</span>
-            </div>
-            <span class="sim-note">heuristic · engineer verification required</span>
-          </div>
         </div>
       </div>
-      <p class="detect-disclaimer">Temperatures are estimated by inverting the rendered thermal palette — not decoded radiometric data. Bounding boxes come from connected cold-region analysis of your uploaded pixels.</p>
     </div>
   </section>
 
@@ -301,6 +263,6 @@
     ];
   }
 </script>
-<script type="module" src="js/main.js?v=20261204k"></script>
+<script type="module" src="js/main.js?v=20261204m"></script>
 </body>
 </html>
