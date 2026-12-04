@@ -9,8 +9,8 @@ import { createInspector } from './ui/inspector.js';
 import { createImageProbe } from './ui/image-probe.js';
 import { createPixelTemperature } from './core/pixel-temperature.js';
 import { detectColdRegions } from './core/cold-region-detector.js';
-import { createDetectStudio } from './ui/detect-studio.js';
-import { createReportRunner } from './ai/report.js?v=20261204j';
+import { createDetectStudio } from './ui/detect-studio.js?v=20261204k';
+import { createReportRunner } from './ai/report.js?v=20261204k';
 
 const $ = (id) => document.getElementById(id);
 const silent = { play() {} };
