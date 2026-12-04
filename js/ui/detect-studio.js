@@ -4,6 +4,8 @@
  * Owns its DOM subtree; detector is injected.
  */
 import { labelOf } from '../core/cold-region-detector.js';
+import { readExif } from '../core/exif.js';
+import { mapLinks } from '../core/geo.js';
 
 const ONE_DECIMAL = (n) => n.toFixed(1);
 const PERCENT = (n) => `${(n * 100).toFixed(1)}%`;
@@ -23,6 +25,12 @@ export function createDetectStudio({ root, detector, sound }) {
   const rerunBtn = root.querySelector('#detectRerun');
   const exportBtn = root.querySelector('#detectExport');
   const statusEl = root.querySelector('#detectStatus');
+  const metaPanel = root.querySelector('#detectMeta');
+  const metaSource = root.querySelector('#detectMetaSource');
+  const metaEmpty = root.querySelector('#detectMetaEmpty');
+  const geoBox = root.querySelector('#detectGeo');
+  const geoCoord = root.querySelector('#detectGeoCoord');
+  const geoLinks = root.querySelector('#detectGeoLinks');
 
   let regions = [];
   let activeId = null;
@@ -81,6 +89,15 @@ export function createDetectStudio({ root, detector, sound }) {
       ctx.drawImage(image, 0, 0, lastW, lastH);
       lastRgba = ctx.getImageData(0, 0, lastW, lastH).data;
       URL.revokeObjectURL(url);
+
+      // Parse embedded EXIF (camera settings + GPS) without uploading the file.
+      if (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name)) {
+        file.arrayBuffer().then((buf) => renderMeta(readExif(buf), file))
+          .catch(() => renderMeta(null, file));
+      } else {
+        renderMeta(null, file);
+      }
+
       runAnalysis();
     };
     image.onerror = () => { URL.revokeObjectURL(url); setStatus('Could not read that image.', true); };
@@ -168,6 +185,36 @@ export function createDetectStudio({ root, detector, sound }) {
       el.classList.toggle('active', el.dataset.id === activeId);
     });
   }
+
+  function renderMeta(exif, file) {
+    if (!metaPanel) return;
+    metaPanel.hidden = false;
+    geoLinks.replaceChildren();
+
+    const gps = exif && exif.gps;
+    if (gps) {
+      metaSource.textContent = 'GPS DECODED';
+      geoBox.hidden = false;
+      metaEmpty.hidden = true;
+      const { lat, lng, altitude } = gps;
+      const ns = lat >= 0 ? 'N' : 'S';
+      const ew = lng >= 0 ? 'E' : 'W';
+      geoCoord.textContent = `${Math.abs(lat).toFixed(6)}° ${ns}, ${Math.abs(lng).toFixed(6)}° ${ew}${altitude ? ` · ${altitude.toFixed(0)} m` : ''}`;
+      mapLinks(lng, lat, 'Thermal frame').forEach((link) => {
+        const a = document.createElement('a');
+        a.href = link.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${link.label} ↗`;
+        geoLinks.appendChild(a);
+      });
+    } else {
+      metaSource.textContent = 'NO GPS';
+      geoBox.hidden = true;
+      metaEmpty.hidden = false;
+    }
+  }
+
 
   function setStatus(text, isError = false) {
     if (!statusEl) return;
