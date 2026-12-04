@@ -236,6 +236,18 @@ img{display:block;max-width:100%}
 .detect-box-tag i{font-style:normal;font-weight:500;opacity:.9;font-size:9px}
 .detect-foot{display:flex;justify-content:space-between;gap:16px;align-items:center;font-size:10px;color:var(--ink-2);flex-wrap:wrap}
 .detect-foot>span:first-child{display:flex;align-items:center;gap:7px}
+
+/* frame metadata decoded from EXIF */
+.detect-meta{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.6);padding:13px 15px;display:flex;flex-direction:column;gap:10px}
+.detect-meta-head{display:flex;justify-content:space-between;align-items:center}
+.detect-meta-title{font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--ink-2)}
+.detect-meta-source{font-size:8px;font-weight:700;letter-spacing:.1em;color:#1d9e75;background:rgba(29,158,117,.09);padding:3px 8px;border-radius:99px}
+.detect-meta-empty{font-size:10px;color:var(--ink-3);font-style:italic}
+.detect-geo{display:flex;flex-direction:column;gap:8px;padding-top:9px;border-top:1px dashed var(--line)}
+.detect-geo-coord{font-size:10px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.detect-geo-links{display:flex;flex-wrap:wrap;gap:6px}
+.detect-geo-links a{font-size:9px;font-weight:600;padding:6px 11px;border:1px solid var(--line-2);border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;transition:background .2s,color .2s}
+.detect-geo-links a:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
 .detect-disclaimer{font-size:9.5px;color:var(--ink-3);line-height:1.6;margin:14px 2px 0;padding-top:12px;border-top:1px solid var(--line)}
 
 /* AI */
